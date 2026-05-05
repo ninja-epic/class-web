@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARK LUDO - JARVIS EDITION</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0a0a0f;
+            --panel-bg: #111827;
+            --primary-red: #c0392b;
+            --secondary-gold: #f39c12;
+            --arc-blue: #00d4ff;
+            --text-color: #e8e8e8;
+            --font-ui: 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', sans-serif;
+            --player-red: #ff3333;
+            --player-green: #33ff33;
+            --player-yellow: #ffcc00;
+            --player-blue: #3388ff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-body);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            user-select: none;
+        }
+
+        .hidden { display: none !important; }
+        .font-ui { font-family: var(--font-ui); }
+        .glow-blue { text-shadow: 0 0 10px var(--arc-blue); }
+        .glow-red { text-shadow: 0 0 10px var(--primary-red); }
+        .glow-gold { text-shadow: 0 0 10px var(--secondary-gold); }
+        
+        .box-glow-blue { box-shadow: 0 0 15px var(--arc-blue); border: 1px solid var(--arc-blue); }
+        
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        @keyframes rotate-ring { 100% { transform: rotate(360deg); } }
+        @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 15px var(--primary-red); } 50% { box-shadow: 0 0 30px var(--primary-red); } }
+        @keyframes antigravity {
+            0%   { transform: translateY(0) scale(1); opacity: 1; filter: drop-shadow(0 0 5px currentColor); }
+            30%  { transform: translateY(-40px) scale(1.3) rotate(15deg); opacity: 0.8; filter: drop-shadow(0 0 20px currentColor); }
+            60%  { transform: translateY(-80px) scale(0.9) rotate(-10deg); opacity: 0.5; filter: drop-shadow(0 0 10px currentColor); }
+            85%  { transform: translateY(-20px) scale(1.1); opacity: 0.3; filter: drop-shadow(0 0 5px currentColor); }
+            100% { transform: translateY(0) scale(1); opacity: 1; filter: drop-shadow(0 0 0 currentColor); }
+        }
+        @keyframes float-idle {
+            0%, 100% { transform: translateY(0px); }
+            50%       { transform: translateY(-6px); }
+        }
+        @keyframes typewriter {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        @keyframes fade-in { to { opacity: 1; } }
+
+        button {
+            background: transparent;
+            color: var(--arc-blue);
+            font-family: var(--font-ui);
+            border: 1px solid var(--arc-blue);
+            padding: 10px 20px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        button:hover:not(:disabled) {
+            background: rgba(0, 212, 255, 0.2);
+            box-shadow: 0 0 15px var(--arc-blue);
+        }
+        button:disabled {
+            border-color: #555;
+            color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+            background: transparent;
+        }
+
+        #setup-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, #1a1a24 0%, var(--bg-color) 100%);
+            z-index: 100;
+        }
+        .arc-reactor-logo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--arc-blue);
+            box-shadow: 0 0 20px var(--arc-blue), inset 0 0 20px var(--arc-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .arc-reactor-inner {
+            width: 80%; height: 80%;
+            border: 2px dashed var(--arc-blue);
+            border-radius: 50%;
+            animation: rotate-ring 10s linear infinite;
+        }
+        .arc-reactor-core {
+            position: absolute;
+            width: 40%; height: 40%;
+            background: var(--arc-blue);
+            border-radius: 50%;
+            box-shadow: 0 0 30px #fff, 0 0 50px var(--arc-blue);
+        }
+        #setup-title { font-size: 3rem; margin-bottom: 10px; letter-spacing: 2px; }
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--arc-blue);
+            margin-bottom: 40px;
+            overflow: hidden;
+            white-space: nowrap;
+            border-right: 2px solid var(--arc-blue);
+            animation: typewriter 3s steps(40, end), blink-caret .75s step-end infinite;
+        }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--arc-blue); } }
+        
+        .config-panel {
+            background: rgba(17, 24, 39, 0.8);
+            border: 1px solid var(--arc-blue);
+            padding: 30px;
+            border-radius: 10px;
+            width: 600px;
+            max-width: 90vw;
+            backdrop-filter: blur(5px);
+            clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+        }
+        .config-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .config-label { font-family: var(--font-ui); font-size: 1.1rem; color: var(--secondary-gold); }
+        .toggle-group { display: flex; gap: 10px; }
+        .toggle-btn { padding: 5px 15px; background: transparent; }
+        .toggle-btn.active { background: rgba(0, 212, 255, 0.3); box-shadow: 0 0 10px var(--arc-blue); }
+        #initiate-btn { margin-top: 30px; font-size: 1.5rem; padding: 15px 40px; color: var(--primary-red); border-color: var(--primary-red); animation: pulse-red 2s infinite; }
+        #initiate-btn:hover { background: rgba(192, 57, 43, 0.2); }
+
+        #game-screen { display: flex; flex-direction: row; width: 100vw; height: 100vh; position: relative; }
+        #particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;}
+        
+        .board-container {
+            flex: 1; display: flex; justify-content: center; align-items: center; z-index: 10; padding: 20px;
+            position: relative;
+        }
+        #board-wrapper {
+            position: relative;
+            width: min(90vw, 80vh);
+            height: min(90vw, 80vh);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.2);
+            border-radius: 10px;
+        }
+        canvas#board { width: 100%; height: 100%; display: block; border-radius: 10px; }
+        #tokens-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        .token {
+            position: absolute;
+            width: calc(100% / 15 * 0.7);
+            height: calc(100% / 15 * 0.7);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 0.4s ease, top 0.4s ease;
+            pointer-events: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.5), 0 0 5px currentColor;
+            z-index: 20;
+            border: 2px solid white;
+        }
+        .token.selectable {
+            cursor: pointer;
+            animation: pulse-border 1.5s infinite;
+            z-index: 25;
+        }
+        .token.selectable:hover {
+            transform: translate(-50%, -50%) scale(1.2);
+            box-shadow: 0 0 20px currentColor;
+        }
+        .token-inner {
+            width: 50%; height: 50%;
+            border-radius: 50%;
+            background: white;
+            opacity: 0.8;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: white; box-shadow: 0 0 5px currentColor; }
+            50% { border-color: currentColor; box-shadow: 0 0 20px currentColor; }
+        }
+        .token.antigravity { animation: antigravity 1.2s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+        .token.safe { animation: float-idle 2s ease-in-out infinite; }
+
+        #hud-panel {
+            width: 350px; background: rgba(17, 24, 39, 0.9); border-left: 2px solid var(--arc-blue);
+            z-index: 10; display: flex; flex-direction: column; padding: 20px; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+        }
+        .hud-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--arc-blue); padding-bottom: 10px; margin-bottom: 20px; }
+        
+        .player-status-list { flex: 1; overflow-y: auto; }
+        .player-status { display: flex; align-items: center; padding: 10px; margin-bottom: 10px; border: 1px solid #333; border-radius: 5px; background: rgba(0,0,0,0.3); transition: all 0.3s;}
+        .player-status.active { border-color: var(--secondary-gold); box-shadow: 0 0 10px rgba(243, 156, 18, 0.3); background: rgba(243, 156, 18, 0.1); transform: scale(1.02); }
+        .color-chip { width: 20px; height: 20px; border-radius: 50%; margin-right: 15px; box-shadow: 0 0 5px currentColor; }
+        .player-info { flex: 1; }
+        .player-name { font-weight: bold; font-family: var(--font-ui); letter-spacing: 1px;}
+        .player-tokens { font-size: 0.8rem; color: #aaa; margin-top: 4px; }
+        
+        .dice-container { display: flex; flex-direction: column; align-items: center; margin: 20px 0; padding: 20px; background: rgba(0,0,0,0.4); border-radius: 10px; border: 1px solid #333; }
+        .dice-scene { width: 60px; height: 60px; perspective: 400px; margin-bottom: 20px; }
+        .dice { width: 60px; height: 60px; position: relative; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: rotateX(-15deg) rotateY(-15deg); }
+        .dice.rolling { transition: none; }
+        .dice-face {
+            position: absolute; width: 60px; height: 60px; background: rgba(17, 24, 39, 0.9);
+            border: 2px solid var(--arc-blue); box-shadow: inset 0 0 15px var(--arc-blue);
+            display: grid; grid-template-areas: "a . c" "e g f" "d . b"; padding: 8px; border-radius: 8px;
+        }
+        .dice-dot { display: none; width: 12px; height: 12px; border-radius: 50%; background: var(--arc-blue); box-shadow: 0 0 5px #fff; }
+        
+        .face-1 .dice-dot:nth-child(1) { display: block; grid-area: g; }
+        .face-2 .dice-dot:nth-child(1) { display: block; grid-area: a; } .face-2 .dice-dot:nth-child(2) { display: block; grid-area: b; }
+        .face-3 .dice-dot:nth-child(1) { display: block; grid-area: a; } .face-3 .dice-dot:nth-child(2) { display: block; grid-area: g; } .face-3 .dice-dot:nth-child(3) { display: block; grid-area: b; }
+        .face-4 .dice-dot:nth-child(1) { display: block; grid-area: a; } .face-4 .dice-dot:nth-child(2) { display: block; grid-area: c; } .face-4 .dice-dot:nth-child(3) { display: block; grid-area: d; } .face-4 .dice-dot:nth-child(4) { display: block; grid-area: b; }
+        .face-5 .dice-dot:nth-child(1) { display: block; grid-area: a; } .face-5 .dice-dot:nth-child(2) { display: block; grid-area: c; } .face-5 .dice-dot:nth-child(3) { display: block; grid-area: g; } .face-5 .dice-dot:nth-child(4) { display: block; grid-area: d; } .face-5 .dice-dot:nth-child(5) { display: block; grid-area: b; }
+        .face-6 .dice-dot:nth-child(1) { display: block; grid-area: a; } .face-6 .dice-dot:nth-child(2) { display: block; grid-area: c; } .face-6 .dice-dot:nth-child(3) { display: block; grid-area: e; } .face-6 .dice-dot:nth-child(4) { display: block; grid-area: f; } .face-6 .dice-dot:nth-child(5) { display: block; grid-area: d; } .face-6 .dice-dot:nth-child(6) { display: block; grid-area: b; }
+
+        .face-1 { transform: translateZ(30px); } .face-2 { transform: rotateY(180deg) translateZ(30px); }
+        .face-3 { transform: rotateY(-90deg) translateZ(30px); } .face-4 { transform: rotateY(90deg) translateZ(30px); }
+        .face-5 { transform: rotateX(90deg) translateZ(30px); } .face-6 { transform: rotateX(-90deg) translateZ(30px); }
+        
+        .terminal {
+            height: 150px; background: rgba(0,0,0,0.6); border: 1px solid var(--arc-blue); padding: 10px;
+            font-family: monospace; font-size: 0.9rem; overflow-y: auto; color: var(--arc-blue); border-radius: 5px; margin-bottom: 20px;
+            display: flex; flex-direction: column;
+        }
+        .terminal-line { margin-bottom: 5px; opacity: 0; animation: fade-in 0.3s forwards; }
+
+        .controls { display: flex; gap: 10px; justify-content: center; }
+        .btn-small { padding: 5px 10px; font-size: 0.8rem; }
+        
+        #win-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.9); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        #win-title { font-size: 4rem; color: var(--primary-red); animation: pulse-red 2s infinite; margin-bottom: 20px;}
+        
+        @media (max-width: 768px) {
+            #game-screen { flex-direction: column; }
+            #hud-panel { width: 100%; height: auto; border-left: none; border-top: 2px solid var(--arc-blue); }
+            .board-container { padding: 5px; }
+            .terminal { height: 100px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+
+    <div id="setup-screen">
+        <div class="arc-reactor-logo">
+            <div class="arc-reactor-inner"></div>
+            <div class="arc-reactor-core"></div>
+        </div>
+        <h1 id="setup-title" class="font-ui glow-gold">STARK LUDO</h1>
+        <div class="subtitle font-ui">Good evening. I've prepared the Ludo battlefield, sir.</div>
+        
+        <div class="config-panel">
+            <div class="config-row">
+                <div class="config-label">TOTAL PLAYERS</div>
+                <div class="toggle-group" id="total-players-group">
+                    <button class="toggle-btn" data-val="2">2</button>
+                    <button class="toggle-btn" data-val="3">3</button>
+                    <button class="toggle-btn active" data-val="4">4</button>
+                </div>
+            </div>
+            <div class="config-row">
+                <div class="config-label">BOTS (JARVIS UNITS)</div>
+                <div class="toggle-group" id="bots-group">
+                    <button class="toggle-btn" data-val="0">0</button>
+                    <button class="toggle-btn" data-val="1">1</button>
+                    <button class="toggle-btn" data-val="2">2</button>
+                    <button class="toggle-btn active" data-val="3">3</button>
+                </div>
+            </div>
+            <div class="config-row">
+                <div class="config-label">BOT DIFFICULTY</div>
+                <div class="toggle-group" id="difficulty-group">
+                    <button class="toggle-btn" data-val="easy">EASY</button>
+                    <button class="toggle-btn active" data-val="normal">NORMAL</button>
+                    <button class="toggle-btn" data-val="hard">HARD</button>
+                </div>
+            </div>
+            <button id="initiate-btn">INITIATE MISSION</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <canvas id="particles"></canvas>
+        <div class="board-container">
+            <div id="board-wrapper">
+                <canvas id="board" width="750" height="750"></canvas>
+                <div id="tokens-layer"></div>
+            </div>
+        </div>
+        
+        <div id="hud-panel">
+            <div class="hud-header">
+                <h2 class="font-ui glow-blue">HUD SYSTEMS</h2>
+                <div class="controls">
+                    <button class="btn-small" id="voice-toggle">VOICE: ON</button>
+                </div>
+            </div>
+            
+            <div class="player-status-list" id="player-list"></div>
+            
+            <div class="dice-container">
+                <h3 class="font-ui glow-gold" style="margin-bottom:10px;" id="turn-indicator">AWAITING ROLL</h3>
+                <div class="dice-scene">
+                    <div class="dice" id="dice">
+                        <div class="dice-face face-1"><span class="dice-dot"></span></div>
+                        <div class="dice-face face-2"><span class="dice-dot"></span><span class="dice-dot"></span></div>
+                        <div class="dice-face face-3"><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span></div>
+                        <div class="dice-face face-4"><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span></div>
+                        <div class="dice-face face-5"><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span></div>
+                        <div class="dice-face face-6"><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span><span class="dice-dot"></span></div>
+                    </div>
+                </div>
+                <button id="roll-btn" class="box-glow-blue">ROLL DICE</button>
+            </div>
+            
+            <div class="terminal" id="terminal"></div>
+        </div>
+    </div>
+
+    <div id="win-screen" class="hidden">
+        <div class="arc-reactor-logo" style="width: 200px; height: 200px; margin-bottom: 30px;">
+            <div class="arc-reactor-inner" style="border-color: var(--primary-red); box-shadow: 0 0 20px var(--primary-red);"></div>
+            <div class="arc-reactor-core" style="background: var(--primary-red); box-shadow: 0 0 50px var(--primary-red);"></div>
+        </div>
+        <h1 id="win-title" class="font-ui glow-red">VICTORY CONFIRMED</h1>
+        <h2 id="win-subtitle" class="font-ui glow-gold" style="margin-bottom: 40px; font-size: 2rem;"></h2>
+        <button id="play-again-btn" style="font-size: 1.5rem; color: var(--arc-blue); border-color: var(--arc-blue);">RESET PROTOCOLS</button>
+    </div>
+
+    <script>
+        // JS Configuration & Constants
+        const COLOR_MAP = { 'red': '#ff3333', 'green': '#33ff33', 'yellow': '#ffcc00', 'blue': '#3388ff' };
+        const START_OFFSETS = { 'red': 0, 'green': 13, 'yellow': 26, 'blue': 39 };
+        const SAFE_SQUARES = [0, 8, 13, 21, 26, 34, 39, 47];
+        
+        let gameState = null;
+        let isVoiceEnabled = true;
+
+        // JARVIS System
+        function jarvis(message, type="info") {
+            const terminal = document.getElementById('terminal');
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            line.textContent = `> ${message}`;
+            if(type === 'error') line.style.color = 'var(--primary-red)';
+            if(type === 'success') line.style.color = 'var(--player-green)';
+            if(type === 'warning') line.style.color = 'var(--secondary-gold)';
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+
+            if (isVoiceEnabled && 'speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.rate = 1.1;
+                utterance.pitch = 0.9;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        document.getElementById('voice-toggle').addEventListener('click', (e) => {
+            isVoiceEnabled = !isVoiceEnabled;
+            e.target.textContent = isVoiceEnabled ? "VOICE: ON" : "VOICE: OFF";
+            if(isVoiceEnabled) jarvis("Voice systems reactivated, sir.");
+            else jarvis("Voice systems offline.");
+        });
+
+        // Setup Screen Logic
+        let totalPlayers = 4;
+        let bots = 3;
+        let difficulty = 'normal';
+        
+        function updateToggles() {
+            document.querySelectorAll('#total-players-group .toggle-btn').forEach(btn => btn.classList.toggle('active', parseInt(btn.dataset.val) === totalPlayers));
+            document.querySelectorAll('#bots-group .toggle-btn').forEach(btn => {
+                let v = parseInt(btn.dataset.val);
+                btn.classList.toggle('active', v === bots);
+                btn.disabled = v >= totalPlayers;
+            });
+            document.querySelectorAll('#difficulty-group .toggle-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.val === difficulty));
+        }
+
+        document.querySelectorAll('#total-players-group .toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                totalPlayers = parseInt(btn.dataset.val);
+                if (bots >= totalPlayers) bots = totalPlayers - 1;
+                updateToggles();
+            });
+        });
+        document.querySelectorAll('#bots-group .toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                bots = parseInt(btn.dataset.val);
+                updateToggles();
+            });
+        });
+        document.querySelectorAll('#difficulty-group .toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                difficulty = btn.dataset.val;
+                updateToggles();
+            });
+        });
+
+        document.getElementById('initiate-btn').addEventListener('click', () => {
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            jarvis("All systems online. May fortune favor the bold, sir.");
+            startGame();
+        });
+
+        // Game State Classes
+        class Token {
+            constructor(color, id) {
+                this.color = color;
+                this.id = id;
+                this.position = -1; // -1: home, 0-51: main track, 52-56: home run, 57: won
+                this.element = null;
+            }
+            getAbsolutePosition() {
+                if (this.position < 0 || this.position > 51) return -1;
+                return (this.position + START_OFFSETS[this.color]) % 52;
+            }
+        }
+
+        class Player {
+            constructor(color, name, isBot) {
+                this.color = color;
+                this.name = name;
+                this.isBot = isBot;
+                this.tokens = [new Token(color, 0), new Token(color, 1), new Token(color, 2), new Token(color, 3)];
+                this.hasWon = false;
+            }
+            
+            getTokensInBase() { return this.tokens.filter(t => t.position === -1); }
+            getTokensOnBoard() { return this.tokens.filter(t => t.position >= 0 && t.position <= 51); }
+            getTokensWon() { return this.tokens.filter(t => t.position === 57); }
+        }
+
+        class GameState {
+            constructor(playersConfig) {
+                this.players = playersConfig;
+                this.turnIndex = 0;
+                this.phase = 'roll'; // roll, move
+                this.lastRoll = null;
+                this.consecutiveSixes = 0;
+            }
+            getCurrentPlayer() { return this.players[this.turnIndex]; }
+            nextTurn() {
+                if (this.lastRoll !== 6 || this.consecutiveSixes === 3) {
+                    this.turnIndex = (this.turnIndex + 1) % this.players.length;
+                    this.consecutiveSixes = 0;
+                }
+                this.phase = 'roll';
+                this.lastRoll = null;
+                updateHUD();
+                
+                let p = this.getCurrentPlayer();
+                if (p.isBot) {
+                    setTimeout(doBotTurn, 1000);
+                }
+            }
+        }
+
+        // Board Drawing (Canvas)
+        const canvas = document.getElementById('board');
+        const ctx = canvas.getContext('2d');
+        const boardSize = canvas.width;
+        const cellSize = boardSize / 15;
+
+        function drawBoard() {
+            ctx.clearRect(0, 0, boardSize, boardSize);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = '#333';
+            
+            // Fill background slightly
+            ctx.fillStyle = 'rgba(10, 10, 15, 0.5)';
+            ctx.fillRect(0, 0, boardSize, boardSize);
+
+            // Draw home bases
+            drawHomeBase(0, 0, 'red', COLOR_MAP['red']);
+            drawHomeBase(9, 0, 'green', COLOR_MAP['green']);
+            drawHomeBase(0, 9, 'blue', COLOR_MAP['blue']);
+            drawHomeBase(9, 9, 'yellow', COLOR_MAP['yellow']);
+
+            // Draw Grid & Paths
+            for (let i = 0; i < 15; i++) {
+                for (let j = 0; j < 15; j++) {
+                    let isPath = false;
+                    let fill = null;
+                    let safe = false;
+
+                    // Detect paths
+                    if ((i >= 6 && i <= 8) || (j >= 6 && j <= 8)) {
+                        // Skip center 3x3
+                        if (i >= 6 && i <= 8 && j >= 6 && j <= 8) continue;
+                        isPath = true;
+                    }
+
+                    // Home runs
+                    if (j == 7 && i >= 1 && i <= 5) fill = COLOR_MAP['red'];
+                    if (i == 7 && j >= 1 && j <= 5) fill = COLOR_MAP['green'];
+                    if (j == 7 && i >= 9 && i <= 13) fill = COLOR_MAP['yellow'];
+                    if (i == 7 && j >= 9 && j <= 13) fill = COLOR_MAP['blue'];
+                    
+                    // Starts
+                    if (i == 1 && j == 6) { fill = COLOR_MAP['red']; safe = true; }
+                    if (i == 8 && j == 1) { fill = COLOR_MAP['green']; safe = true; }
+                    if (i == 13 && j == 8) { fill = COLOR_MAP['yellow']; safe = true; }
+                    if (i == 6 && j == 13) { fill = COLOR_MAP['blue']; safe = true; }
+
+                    // Other safes
+                    if (i == 6 && j == 2) safe = true;
+                    if (i == 12 && j == 6) safe = true;
+                    if (i == 8 && j == 12) safe = true;
+                    if (i == 2 && j == 8) safe = true;
+
+                    if (isPath) {
+                        ctx.fillStyle = fill ? fill : 'rgba(17, 24, 39, 0.8)';
+                        ctx.fillRect(i * cellSize, j * cellSize, cellSize, cellSize);
+                        ctx.strokeRect(i * cellSize, j * cellSize, cellSize, cellSize);
+                        
+                        if (safe && !fill) { // star for generic safe
+                            ctx.fillStyle = '#aaa';
+                            ctx.font = `${cellSize/2}px var(--font-ui)`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText('★', i * cellSize + cellSize/2, j * cellSize + cellSize/2);
+                        }
+                    }
+                }
+            }
+
+            // Draw Center
+            drawCenter();
+        }
+
+        function drawHomeBase(x, y, colorName, colorHex) {
+            ctx.fillStyle = colorHex;
+            ctx.fillRect(x * cellSize, y * cellSize, 6 * cellSize, 6 * cellSize);
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.fillRect((x + 0.5) * cellSize, (y + 0.5) * cellSize, 5 * cellSize, 5 * cellSize);
+            
+            // 4 token spots
+            const spots = [[1.5, 1.5], [4.5, 1.5], [1.5, 4.5], [4.5, 4.5]];
+            ctx.fillStyle = '#fff';
+            spots.forEach(pos => {
+                ctx.beginPath();
+                ctx.arc((x + pos[0]) * cellSize, (y + pos[1]) * cellSize, cellSize * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawCenter() {
+            ctx.beginPath();
+            ctx.moveTo(6 * cellSize, 6 * cellSize);
+            ctx.lineTo(9 * cellSize, 6 * cellSize);
+            ctx.lineTo(7.5 * cellSize, 7.5 * cellSize);
+            ctx.fillStyle = COLOR_MAP['green']; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(9 * cellSize, 6 * cellSize);
+            ctx.lineTo(9 * cellSize, 9 * cellSize);
+            ctx.lineTo(7.5 * cellSize, 7.5 * cellSize);
+            ctx.fillStyle = COLOR_MAP['yellow']; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(9 * cellSize, 9 * cellSize);
+            ctx.lineTo(6 * cellSize, 9 * cellSize);
+            ctx.lineTo(7.5 * cellSize, 7.5 * cellSize);
+            ctx.fillStyle = COLOR_MAP['blue']; ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(6 * cellSize, 9 * cellSize);
+            ctx.lineTo(6 * cellSize, 6 * cellSize);
+            ctx.lineTo(7.5 * cellSize, 7.5 * cellSize);
+            ctx.fillStyle = COLOR_MAP['red']; ctx.fill();
+        }
+
+        // Particle background
+        const pCanvas = document.getElementById('particles');
+        const pCtx = pCanvas.getContext('2d');
+        let particles = [];
+        
+        function resizeParticles() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+            particles = [];
+            for(let i=0; i<50; i++) {
+                particles.push({
+                    x: Math.random() * pCanvas.width,
+                    y: Math.random() * pCanvas.height,
+                    s: Math.random() * 2 + 1,
+                    v: Math.random() * 0.5 + 0.1
+                });
+            }
+        }
+        window.addEventListener('resize', resizeParticles);
+        resizeParticles();
+        
+        function drawParticles() {
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            pCtx.fillStyle = 'rgba(0, 212, 255, 0.5)';
+            particles.forEach(p => {
+                pCtx.beginPath(); pCtx.arc(p.x, p.y, p.s, 0, Math.PI*2); pCtx.fill();
+                p.y -= p.v;
+                if(p.y < 0) p.y = pCanvas.height;
+            });
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+
+        function startGame() {
+            const colors = ['red', 'green', 'yellow', 'blue'];
+            const activePlayers = [];
+            let botCount = 0;
+            
+            for(let i=0; i<totalPlayers; i++) {
+                let isBot = i >= (totalPlayers - bots);
+                let name = isBot ? `JARVIS BOT ${++botCount}` : `STARK ${i+1}`;
+                activePlayers.push(new Player(colors[i], name, isBot));
+            }
+            
+            gameState = new GameState(activePlayers);
+            drawBoard();
+            updateHUD();
+            createTokenElements();
+            renderTokens();
+            
+            if(gameState.getCurrentPlayer().isBot) {
+                setTimeout(doBotTurn, 1000);
+            }
+        }
+
+        function updateHUD() {
+            const list = document.getElementById('player-list');
+            list.innerHTML = '';
+            gameState.players.forEach((p, idx) => {
+                const div = document.createElement('div');
+                div.className = `player-status ${idx === gameState.turnIndex ? 'active' : ''}`;
+                div.innerHTML = `
+                    <div class="color-chip" style="background:${COLOR_MAP[p.color]};"></div>
+                    <div class="player-info">
+                        <div class="player-name" style="color:${COLOR_MAP[p.color]}">${p.name}</div>
+                        <div class="player-tokens">Home: ${p.getTokensInBase().length} | Won: ${p.getTokensWon().length}</div>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+
+            const p = gameState.getCurrentPlayer();
+            const turnInd = document.getElementById('turn-indicator');
+            turnInd.textContent = `${p.name}'S TURN`;
+            turnInd.style.color = COLOR_MAP[p.color];
+            
+            document.getElementById('roll-btn').disabled = p.isBot || gameState.phase !== 'roll';
+        }
+        
+        const PATH = [
+            [1,6],[2,6],[3,6],[4,6],[5,6], // 0-4
+            [6,5],[6,4],[6,3],[6,2],[6,1],[6,0], // 5-10
+            [7,0],[8,0], // 11-12
+            [8,1],[8,2],[8,3],[8,4],[8,5], // 13-17
+            [9,6],[10,6],[11,6],[12,6],[13,6],[14,6], // 18-23
+            [14,7],[14,8], // 24-25
+            [13,8],[12,8],[11,8],[10,8],[9,8], // 26-30
+            [8,9],[8,10],[8,11],[8,12],[8,13],[8,14], // 31-36
+            [7,14],[6,14], // 37-38
+            [6,13],[6,12],[6,11],[6,10],[6,9], // 39-43
+            [5,8],[4,8],[3,8],[2,8],[1,8],[0,8], // 44-49
+            [0,7],[0,6] // 50-51
+        ];
+
+        const HOME_RUNS = {
+            'red': [[1,7],[2,7],[3,7],[4,7],[5,7],[6.5,7.5]],
+            'green': [[7,1],[7,2],[7,3],[7,4],[7,5],[7.5,6.5]],
+            'yellow': [[13,7],[12,7],[11,7],[10,7],[9,7],[8.5,7.5]],
+            'blue': [[7,13],[7,12],[7,11],[7,10],[7,9],[7.5,8.5]]
+        };
+
+        const HOME_BASES = {
+            'red': [[1.5, 1.5], [4.5, 1.5], [1.5, 4.5], [4.5, 4.5]],
+            'green': [[10.5, 1.5], [13.5, 1.5], [10.5, 4.5], [13.5, 4.5]],
+            'yellow': [[10.5, 10.5], [13.5, 10.5], [10.5, 13.5], [13.5, 13.5]],
+            'blue': [[1.5, 10.5], [4.5, 10.5], [1.5, 13.5], [4.5, 13.5]]
+        };
+
+        function createTokenElements() {
+            const layer = document.getElementById('tokens-layer');
+            layer.innerHTML = '';
+            gameState.players.forEach(p => {
+                p.tokens.forEach(t => {
+                    const el = document.createElement('div');
+                    el.className = 'token';
+                    el.style.color = COLOR_MAP[t.color];
+                    el.innerHTML = '<div class="token-inner" style="background: '+COLOR_MAP[t.color]+'"></div>';
+                    
+                    el.addEventListener('click', () => {
+                        if (gameState.phase === 'move' && !p.isBot && p === gameState.getCurrentPlayer()) {
+                            handleTokenClick(t);
+                        }
+                    });
+
+                    t.element = el;
+                    layer.appendChild(el);
+                });
+            });
+        }
+
+        function renderTokens() {
+            const boardW = document.getElementById('board-wrapper').clientWidth;
+            const cs = boardW / 15;
+            
+            let posMap = {};
+            gameState.players.forEach(p => {
+                p.tokens.forEach(t => {
+                    let key = t.position === -1 ? `home-${t.color}-${t.id}` : 
+                              t.position >= 52 ? `homerun-${t.color}-${t.position}` : `path-${t.getAbsolutePosition()}`;
+                    if(!posMap[key]) posMap[key] = [];
+                    posMap[key].push(t);
+                });
+            });
+
+            gameState.players.forEach(p => {
+                p.tokens.forEach(t => {
+                    if (t.position === 57) {
+                        t.element.style.display = 'none';
+                        return;
+                    }
+                    t.element.style.display = 'flex';
+                    
+                    let x, y;
+                    if (t.position === -1) {
+                        x = HOME_BASES[t.color][t.id][0];
+                        y = HOME_BASES[t.color][t.id][1];
+                    } else if (t.position >= 52) {
+                        let step = t.position - 52;
+                        x = HOME_RUNS[t.color][step][0] + 0.5;
+                        y = HOME_RUNS[t.color][step][1] + 0.5;
+                    } else {
+                        let absPos = t.getAbsolutePosition();
+                        x = PATH[absPos][0] + 0.5;
+                        y = PATH[absPos][1] + 0.5;
+                    }
+
+                    let key = t.position === -1 ? `home-${t.color}-${t.id}` : 
+                              t.position >= 52 ? `homerun-${t.color}-${t.position}` : `path-${t.getAbsolutePosition()}`;
+                    
+                    let group = posMap[key];
+                    if (group.length > 1 && t.position !== -1) {
+                        let idx = group.indexOf(t);
+                        let offset = 0.2;
+                        if(idx === 0) { x-=offset; y-=offset; }
+                        if(idx === 1) { x+=offset; y-=offset; }
+                        if(idx === 2) { x-=offset; y+=offset; }
+                        if(idx === 3) { x+=offset; y+=offset; }
+                        t.element.style.transform = 'translate(-50%, -50%) scale(0.7)';
+                    } else {
+                        t.element.style.transform = 'translate(-50%, -50%) scale(1)';
+                    }
+
+                    t.element.style.left = (x * cs) + 'px';
+                    t.element.style.top = (y * cs) + 'px';
+                    
+                    if(t.position >= 0 && t.position <= 51 && SAFE_SQUARES.includes(t.getAbsolutePosition())) {
+                        t.element.classList.add('safe');
+                    } else {
+                        t.element.classList.remove('safe');
+                    }
+                });
+            });
+
+            highlightValidMoves();
+        }
+
+        document.getElementById('roll-btn').addEventListener('click', () => {
+            if (gameState.phase === 'roll' && !gameState.getCurrentPlayer().isBot) {
+                rollDice();
+            }
+        });
+
+        async function rollDice() {
+            gameState.phase = 'rolling';
+            document.getElementById('roll-btn').disabled = true;
+            jarvis(`Rolling the dice...`);
+            
+            const dice = document.getElementById('dice');
+            dice.classList.add('rolling');
+            
+            let result = 1;
+            let rolls = 0;
+            
+            return new Promise(resolve => {
+                const interval = setInterval(() => {
+                    result = Math.floor(Math.random() * 6) + 1;
+                    let rx = Math.floor(Math.random() * 360);
+                    let ry = Math.floor(Math.random() * 360);
+                    dice.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+                    rolls++;
+                    if(rolls > 10) {
+                        clearInterval(interval);
+                        dice.classList.remove('rolling');
+                        
+                        switch(result) {
+                            case 1: dice.style.transform = 'rotateX(0deg) rotateY(0deg)'; break;
+                            case 2: dice.style.transform = 'rotateX(0deg) rotateY(-180deg)'; break;
+                            case 3: dice.style.transform = 'rotateX(0deg) rotateY(90deg)'; break;
+                            case 4: dice.style.transform = 'rotateX(0deg) rotateY(-90deg)'; break;
+                            case 5: dice.style.transform = 'rotateX(-90deg) rotateY(0deg)'; break;
+                            case 6: dice.style.transform = 'rotateX(90deg) rotateY(0deg)'; break;
+                        }
+                        
+                        setTimeout(() => {
+                            gameState.lastRoll = result;
+                            jarvis(`${gameState.getCurrentPlayer().name} rolled a ${result}.`, result === 6 ? 'success' : 'info');
+                            if(result === 6) gameState.consecutiveSixes++;
+                            else gameState.consecutiveSixes = 0;
+                            
+                            gameState.phase = 'move';
+                            
+                            drawShockwave();
+                            checkMoves();
+                            resolve(result);
+                        }, 600);
+                    }
+                }, 100);
+            });
+        }
+
+        function drawShockwave() {
+            let r = 0, alpha = 1;
+            const cx = boardSize / 2;
+            const cy = boardSize / 2;
+            const animate = () => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(0, 212, 255, ${alpha})`;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                r += 10; alpha -= 0.05;
+                if (alpha > 0) requestAnimationFrame(animate);
+                else drawBoard();
+            };
+            animate();
+        }
+
+        function checkMoves() {
+            const p = gameState.getCurrentPlayer();
+            const validTokens = getValidTokens(p, gameState.lastRoll);
+            
+            if (validTokens.length === 0) {
+                jarvis(`No valid moves for ${p.name}.`, 'warning');
+                setTimeout(() => gameState.nextTurn(), 1500);
+            } else if (p.isBot) {
+                setTimeout(() => executeBotMove(validTokens), 1000);
+            } else {
+                highlightValidMoves(validTokens);
+            }
+        }
+
+        function getValidTokens(player, roll) {
+            let valid = [];
+            player.tokens.forEach(t => {
+                if (t.position === -1 && roll === 6) valid.push(t);
+                else if (t.position >= 0 && t.position + roll <= 57) valid.push(t);
+            });
+            return valid;
+        }
+
+        function highlightValidMoves(validTokens = []) {
+            document.querySelectorAll('.token').forEach(el => el.classList.remove('selectable'));
+            validTokens.forEach(t => {
+                t.element.classList.add('selectable');
+            });
+        }
+
+        function handleTokenClick(t) {
+            const p = gameState.getCurrentPlayer();
+            const valid = getValidTokens(p, gameState.lastRoll);
+            if(valid.includes(t)) {
+                moveToken(t, gameState.lastRoll);
+            }
+        }
+
+        function moveToken(token, steps) {
+            highlightValidMoves([]);
+            gameState.phase = 'animating';
+            
+            if (token.position === -1) {
+                token.position = 0;
+                jarvis(`Unit deployed.`, 'info');
+            } else {
+                token.position += steps;
+            }
+            
+            renderTokens();
+            
+            setTimeout(() => {
+                let extraTurn = false;
+                
+                if (token.position === 57) {
+                    jarvis(`Unit successfully secured in central database.`, 'success');
+                    extraTurn = true;
+                    if(gameState.getCurrentPlayer().getTokensWon().length === 4) {
+                        triggerWin(gameState.getCurrentPlayer());
+                        return;
+                    }
+                } else if (token.position >= 0 && token.position <= 51) {
+                    let absPos = token.getAbsolutePosition();
+                    if (!SAFE_SQUARES.includes(absPos)) {
+                        gameState.players.forEach(p => {
+                            if (p !== gameState.getCurrentPlayer()) {
+                                p.tokens.forEach(enemyT => {
+                                    if (enemyT.position >= 0 && enemyT.position <= 51 && enemyT.getAbsolutePosition() === absPos) {
+                                        enemyT.position = -1;
+                                        enemyT.element.classList.add('antigravity');
+                                        setTimeout(() => enemyT.element.classList.remove('antigravity'), 1200);
+                                        jarvis(`Target neutralized. ${p.name}'s unit sent back.`, 'error');
+                                        extraTurn = true;
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }
+                
+                updateHUD();
+                
+                if (extraTurn && gameState.consecutiveSixes < 3) {
+                    gameState.phase = 'roll';
+                    let p = gameState.getCurrentPlayer();
+                    if(p.isBot) setTimeout(doBotTurn, 1000);
+                    else document.getElementById('roll-btn').disabled = false;
+                } else {
+                    gameState.nextTurn();
+                }
+                
+            }, 500);
+        }
+
+        function doBotTurn() {
+            if (gameState.phase === 'roll') rollDice();
+        }
+
+        function executeBotMove(validTokens) {
+            let p = gameState.getCurrentPlayer();
+            let chosenToken = validTokens[0];
+            
+            if (difficulty === 'easy') {
+                chosenToken = validTokens[Math.floor(Math.random() * validTokens.length)];
+            } else {
+                let bestScore = -999;
+                
+                validTokens.forEach(t => {
+                    let score = 0;
+                    let targetPos = t.position === -1 ? 0 : t.position + gameState.lastRoll;
+                    
+                    if (targetPos === 57) score += 1000;
+                    if (t.position === -1) score += 50;
+                    
+                    if (targetPos >= 0 && targetPos <= 51) {
+                        let absPos = (targetPos + START_OFFSETS[t.color]) % 52;
+                        if (SAFE_SQUARES.includes(absPos)) score += 30;
+                        
+                        if (!SAFE_SQUARES.includes(absPos)) {
+                            gameState.players.forEach(op => {
+                                if(op !== p) {
+                                    op.tokens.forEach(ot => {
+                                        if (ot.position >= 0 && ot.position <= 51 && ot.getAbsolutePosition() === absPos) {
+                                            score += 200;
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                        
+                        if (difficulty === 'hard') {
+                            gameState.players.forEach(op => {
+                                if(op !== p) {
+                                    op.tokens.forEach(ot => {
+                                        if (ot.position >= 0 && ot.position <= 51) {
+                                            let dist = (absPos - ot.getAbsolutePosition() + 52) % 52;
+                                            if (dist > 0 && dist <= 6) score -= 40;
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    }
+                    
+                    if(t.position >= 0) score += targetPos;
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        chosenToken = t;
+                    }
+                });
+            }
+            
+            jarvis(`Calculating optimal trajectory...`);
+            setTimeout(() => moveToken(chosenToken, gameState.lastRoll), 800);
+        }
+
+        function triggerWin(player) {
+            gameState.phase = 'ended';
+            document.getElementById('win-screen').classList.remove('hidden');
+            document.getElementById('win-subtitle').textContent = player.name + ' HAS COMPLETED THE MISSION.';
+            document.getElementById('win-subtitle').style.color = COLOR_MAP[player.color];
+            jarvis(`Victory confirmed. ${player.name} has completed the mission. Congratulations, sir.`, 'success');
+        }
+
+        document.getElementById('play-again-btn').addEventListener('click', () => {
+            location.reload();
+        });
+
+        window.addEventListener('resize', () => {
+            if (gameState) renderTokens();
+        });
+    </script>
+</body>
+</html>
